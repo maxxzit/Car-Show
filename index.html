@@ -1,15 +1,153 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forma GT — Car Show</title>
-<meta name="description" content="A mid-engine sports car modelled in Forma and shown in a real-time 3D studio.">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forma GT — a mid-engine concept car</title>
+<meta name="description" content="Meet the Forma GT, a mid-engine concept car modelled in code with Forma. Scroll through its story, then build your own in real-time 3D and share it.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Forma GT — Car Show">
-<meta property="og:description" content="A mid-engine sports car modelled in Forma, in a real-time 3D studio you can explore in the browser.">
-<meta property="og:image" content="https://maxxzit.github.io/Car-Show/renders/forma_gt_hero.png">
+<meta property="og:title" content="Forma GT — a mid-engine concept car">
+<meta property="og:description" content="Scroll through the story, open the doors, start the engine, then build your own and share the link.">
+<meta property="og:image" content="https://maxxzit.github.io/Car-Show/renders/og.jpg">
 <meta property="og:url" content="https://maxxzit.github.io/Car-Show/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://maxxzit.github.io/Car-Show/renders/forma_gt_hero.png">
-<meta http-equiv="refresh" content="0; url=viewer/">
-<style>body{background:#0b0c0e;color:#ccc;font-family:system-ui,sans-serif}</style>
-</head><body><a href="viewer/">Open the Forma GT car show</a></body></html>
+<meta name="twitter:image" content="https://maxxzit.github.io/Car-Show/renders/og.jpg">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0c0e'/%3E%3Cpath d='M8 40c6-10 14-14 26-14 9 0 16 4 22 10v6H8z' fill='%23a3121c'/%3E%3Ccircle cx='20' cy='42' r='6' fill='%23ddd'/%3E%3Ccircle cx='46' cy='42' r='6' fill='%23ddd'/%3E%3C/svg%3E">
+<link rel="preload" href="forma_gt.glb" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="load"><img src="renders/forma_gt_hero.jpg" alt="The Forma GT in the studio"><div class="box"><div id="loadtxt">LOADING THE CAR</div><div class="bar"><div class="fill" id="fill"></div></div></div></div>
+
+<header id="bar">
+  <a id="brand" href="./"><b>FORMA</b> GT</a>
+  <div class="acts">
+    <button class="s-only" data-go="build">Build yours</button>
+    <button class="b-only" data-go="story">Story</button>
+    <button class="b-only hide-sm" id="hotbtn">Hotspots</button>
+    <button id="soundbtn" aria-pressed="false" title="Sound">Sound off</button>
+    <button class="b-only" id="menu" aria-expanded="false" aria-controls="panel">Options</button>
+    <button id="fs" class="hide-sm">Fullscreen</button>
+  </div>
+</header>
+
+<main id="story">
+  <section class="chap" id="hero">
+    <div class="card">
+      <h1>FORMA <span>GT</span></h1>
+      <p class="tag">A mid-engine concept car, modelled entirely in code and brought to life in your browser.</p>
+      <div class="row"><button class="cta" data-go="build">Build yours</button><a class="ghost" href="#design">Discover</a></div>
+    </div>
+  </section>
+  <section class="chap right" id="design">
+    <div class="card">
+      <div class="kicker">Design</div>
+      <h2>One line, nose to tail.</h2>
+      <p>A long, low cabin-forward shape. The body is a single sculpted surface, generated point by point and then cut, carved and detailed in Forma.</p>
+      <div class="nums"><div><b>4.99 m</b>long</div><div><b>1.98 m</b>wide</div><div><b>2.95 m</b>wheelbase</div></div>
+    </div>
+  </section>
+  <section class="chap" id="aero">
+    <div class="card">
+      <div class="kicker">Aero</div>
+      <h2>Air, put to work.</h2>
+      <p>A carbon wing on swan-neck mounts presses the rear into the road. Side intakes feed the engine behind the cabin. A diffuser and splitter keep the floor glued down.</p>
+      <div class="nums"><div><b>1.6 m</b>carbon wing</div><div><b>4</b>exhaust tips</div></div>
+    </div>
+  </section>
+  <section class="chap right" id="light">
+    <div class="card">
+      <div class="kicker">Light</div>
+      <h2>A face you recognise.</h2>
+      <p>Twin projectors sit in chrome bezels, underlined by a light-blade running light. The nose intake is carved straight into the bodywork.</p>
+    </div>
+  </section>
+  <section class="chap" id="doors">
+    <div class="card">
+      <div class="kicker">Doors</div>
+      <h2>Up, not out.</h2>
+      <p>Scissor doors hinge at the front and swing skyward, opening onto carbon sills. In the configurator, click either door to try it.</p>
+    </div>
+  </section>
+  <section class="chap right" id="inside">
+    <div class="card">
+      <div class="kicker">Inside</div>
+      <h2>Built around the driver.</h2>
+      <p>Bucket seats with deep bolsters, a gauge binnacle in your line of sight, a centre screen and a slim console. Choose black, red, tan or grey.</p>
+    </div>
+  </section>
+  <section class="chap right bottom" id="night">
+    <div class="card">
+      <div class="kicker">After dark</div>
+      <h2>Brakes glowing. Lights on.</h2>
+      <p>At night the headlights throw their beams, the tail-light blade burns red and the discs glow from the last hard stop.</p>
+    </div>
+  </section>
+  <section class="chap" id="specs">
+    <div class="card">
+      <div class="kicker">Specification</div>
+      <h2>The numbers.</h2>
+      <div class="specgrid">
+        <div>Engine<b>4.0 L twin-turbo V8</b></div><div>Layout<b>Mid-engine, RWD</b></div><div>Power<b>720 hp</b></div><div>Torque<b>800 Nm</b></div>
+        <div>0–100 km/h<b>2.8 s</b></div><div>Top speed<b>340 km/h</b></div><div>Dry weight<b>1,290 kg</b></div><div>Tyres<b>285/30 ZR20</b></div>
+        <div>Length<b>4,990 mm</b></div><div>Width<b>1,980 mm</b></div><div>Wheelbase<b>2,950 mm</b></div><div>Brakes<b>Carbon-ceramic</b></div>
+      </div>
+      <p class="note">The Forma GT is a concept. Its dimensions come from the 3D model; the performance figures are the design brief.</p>
+    </div>
+  </section>
+  <section class="chap" id="finale">
+    <div class="card">
+      <div class="kicker">Your turn</div>
+      <h2>Build your Forma GT.</h2>
+      <p>Pick the paint, wheels, callipers, interior and stripes. Start the engine, open the doors, then share your build with a link.</p>
+      <div class="row"><button class="cta" data-go="build">Open the configurator</button><a class="ghost" href="making.html">How it was made</a></div>
+    </div>
+  </section>
+</main>
+<div class="scrollcue">SCROLL</div>
+<footer>
+  <span>Forma GT · a concept car modelled with Forma, rendered with three.js</span>
+  <a href="making.html">How it was made</a>
+  <a href="https://github.com/maxxzit/Car-Show">Source on GitHub</a>
+  <span>Lighting photos: Poly Haven (CC0)</span>
+</footer>
+
+<div id="hots"></div>
+<div id="info" role="dialog" aria-live="polite"><h3></h3><p></p><button id="infoclose">Close</button></div>
+
+<section id="panel" aria-label="Build your car">
+  <div class="tabs" role="tablist"><button class="on" data-tab="design">Design</button><button data-tab="show">Show</button></div>
+  <div class="pane on" data-pane="design" id="cfg"></div>
+  <div class="pane" data-pane="show">
+    <div class="row"><span class="lbl">Scene</span><div class="opts">
+      <button data-scene="studio" class="on">Studio</button><button data-scene="garage">Garage</button><button data-scene="dusk">Dusk</button><button data-scene="night">Night</button></div></div>
+    <div class="row"><span class="lbl">Car</span><div class="opts">
+      <button id="engine">Start engine</button><button id="driveIn">Drive in</button><button id="doorsBtn">Doors</button>
+      <button id="spinBtn">Spin wheels</button><button id="lightsBtn" class="on">Lights</button></div></div>
+    <div class="row"><span class="lbl">Camera</span><div class="opts">
+      <button data-cam="hero">3/4 Front</button><button data-cam="rear">3/4 Rear</button><button data-cam="side">Side</button>
+      <button data-cam="low">Low</button><button data-cam="top">Top</button><button data-cam="cabin">Interior</button><button id="turnBtn">Turntable</button></div></div>
+  </div>
+  <div class="finish"><button class="cta" id="finishBtn">Finish my build</button><button id="snapBtn">Save photo</button></div>
+</section>
+
+<div id="sum" role="dialog" aria-label="Your build">
+  <div class="box">
+    <img id="sumimg" alt="Your Forma GT">
+    <h3>Your Forma GT</h3>
+    <ul id="sumlist"></ul>
+    <input id="sumlink" readonly aria-label="Link to your build">
+    <div class="row"><button class="cta" id="copyBtn">Copy link</button><button id="shareBtn">Share</button><button id="dlBtn">Download photo</button><button id="sumclose">Back</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script type="module" src="js/site.js"></script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 """Local server for the Forma GT studio viewer.
 
-Serves the Forma folder and accepts POST /save?name=xxx.png (a PNG data URL in
+Serves the Forma folder and accepts POST /save?name=xxx.png|.jpg|.webm (a data URL in
 the body) so renders taken in the viewer land in Forma/renders/.
-Run from anywhere:  python viewer/server.py   then open http://localhost:8765/viewer/
+Run from anywhere:  python viewer/server.py   then open http://localhost:8765/
 """
 import base64, http.server, os, re, socketserver, urllib.parse
 
@@ -21,7 +21,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(404); return
         name = urllib.parse.parse_qs(u.query).get("name", ["render.png"])[0]
         name = re.sub(r"[^A-Za-z0-9_.-]", "_", name)
-        if not name.endswith(".png"):
+        if not name.endswith((".png", ".jpg", ".webm")):
             name += ".png"
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         data = base64.b64decode(body.split(",", 1)[1])
@@ -38,5 +38,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(("127.0.0.1", PORT), Handler) as s:
-        print(f"Forma GT viewer: http://localhost:{PORT}/viewer/")
+        print(f"Forma GT: http://localhost:{PORT}/")
         s.serve_forever()

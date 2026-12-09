@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Forma GT was made</title>
+<meta name="description" content="How a concept car was modelled entirely in code with Forma and Python, then turned into a real-time 3D website.">
+<meta property="og:title" content="How the Forma GT was made">
+<meta property="og:description" content="From a few lines of code to a car you can open, drive in and configure in your browser.">
+<meta property="og:image" content="https://maxxzit.github.io/Car-Show/renders/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0c0e'/%3E%3Cpath d='M8 40c6-10 14-14 26-14 9 0 16 4 22 10v6H8z' fill='%23a3121c'/%3E%3Ccircle cx='20' cy='42' r='6' fill='%23ddd'/%3E%3Ccircle cx='46' cy='42' r='6' fill='%23ddd'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  body { overflow-x: hidden; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; }
+  .hero-m { padding: 60px 0 30px; }
+  .hero-m h1 { font-size: clamp(38px, 6vw, 72px); margin: 0 0 14px; letter-spacing: -.02em; line-height: 1; }
+  .hero-m p { font-size: 18px; color: var(--dim); max-width: 640px; line-height: 1.6; }
+  video, .shot { width: 100%; border-radius: 14px; display: block; background: #111; }
+  .step { display: grid; grid-template-columns: 70px 1fr; gap: 18px; padding: 38px 0; border-top: 1px solid var(--line); }
+  .step .n { font-size: 40px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .step h2 { margin: 0 0 10px; font-size: 26px; }
+  .step p { color: var(--dim); line-height: 1.65; margin: 0 0 14px; font-size: 16px; }
+  pre { background: #121316; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; color: #cfd3da; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 60px; }
+  .grid img { width: 100%; border-radius: 10px; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .grid a { display: block; }
+  h3.g { margin: 40px 0 6px; font-size: 22px; }
+  .bottom { display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 0 70px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } .step { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body>
+<header class="top"><a id="brand" href="./"><b>FORMA</b> GT</a><a class="ghost" href="./#build" style="padding:8px 16px;font-size:13px">Build yours</a></header>
+<main class="wrap">
+  <section class="hero-m">
+    <div class="kicker" style="font-size:11px;letter-spacing:.3em;color:var(--accent);font-weight:600;margin-bottom:14px">BEHIND THE SCENES</div>
+    <h1>How the Forma GT was made.</h1>
+    <p>No 3D modelling program was used. Every surface of this car comes from code: a Python script that sculpts the body, and a Forma script that cuts, adds and details every other part. The result runs live in your browser.</p>
+  </section>
+  <video src="renders/forma_gt_clip.webm" poster="renders/forma_gt_hero.jpg" autoplay muted loop playsinline aria-label="The Forma GT drives in and opens its doors"></video>
+
+  <section class="step"><div class="n">1</div><div>
+    <h2>Sculpting the body in Python</h2>
+    <p>The body starts as a set of smooth profiles: how wide, how tall and how rounded the car is at each point along its length. A small Python script blends those profiles into one closed surface, with rounded domes at the nose and tail and the intake mouth pressed into the nose. It also generates the honeycomb grille, fin by fin.</p>
+    <pre>MOUTH = dict(zc=0.29, hy=0.38, hz=0.046, r=0.046)   # the nose intake
+NOSE_X, NOSE_D = 2.43, 0.045                         # where the nose dome starts
+python gen_body.py body.obj                          # writes the body surface</pre>
+  </div></section>
+
+  <section class="step"><div class="n">2</div><div>
+    <h2>Building the car in Forma</h2>
+    <p>Forma is a code-based modeller: every part is a short recipe of shapes and operations. The script loads the body, cuts the wheel arches, light pockets and intakes into it, slices out the doors, and then adds the lights, wing, mirrors, interior and wheels. Forma checks that every part is a clean, watertight solid.</p>
+    <pre>body   = body | cut(_arch, at=(1.5, -0.88, 0.34))          # front-right wheel arch
+door_r = _b | intersect(_dz, at=(0.287, -1.025, 0.43))     # the door is a slice of the body
+_spk   = box(0.17, 0.026, 0.022) | bevel("all", 0.006) | move(0.135, 0, 0.112) | radial(10, r=0)
+rim    = inst(_rim, at=[(1.5, -0.83, 0.348), ...], group="wheels")   # one rim, four instances</pre>
+  </div></section>
+
+  <section class="step"><div class="n">3</div><div>
+    <h2>Making it light enough for the web</h2>
+    <p>The exported model has 35 parts and 24 wheel parts. A small tool in pure Python compresses its geometry (positions to 16-bit, normals to 8-bit), cutting the download roughly in half with no visible difference.</p>
+    <pre>python src/optimize_glb.py raw.glb forma_gt.glb      # ~1.9 MB  →  ~1.2 MB (~0.6 MB served)</pre>
+  </div></section>
+
+  <section class="step"><div class="n">4</div><div>
+    <h2>Rendering it live</h2>
+    <p>The website uses three.js. The car is lit by real photographs of light (studio, warehouse and dawn scenes from Poly Haven), with clear-coat paint and metallic flake, soft shadows, ambient occlusion, a reflective floor and bloom on the lamps. Doors, wheels, stripes, sounds and the scroll story are all driven by code. The engine sound is synthesised live; there are no audio files.</p>
+  </div></section>
+
+  <h3 class="g">Gallery</h3>
+  <p style="color:var(--dim);margin:0 0 6px">Every picture below was rendered by the website itself.</p>
+  <div class="grid">
+    <a href="renders/forma_gt_hero.png"><img loading="lazy" src="renders/forma_gt_hero.png" alt="Front three-quarter view in the studio"></a>
+    <a href="renders/forma_gt_garage.png"><img loading="lazy" src="renders/forma_gt_garage.png" alt="White car with black stripes in a warehouse"></a>
+    <a href="renders/forma_gt_dusk.png"><img loading="lazy" src="renders/forma_gt_dusk.png" alt="Orange car at dawn in a valley"></a>
+    <a href="renders/forma_gt_doors.png"><img loading="lazy" src="renders/forma_gt_doors.png" alt="Scissor doors open"></a>
+    <a href="renders/forma_gt_build.png"><img loading="lazy" src="renders/forma_gt_build.png" alt="Green car with white stripes and gold wheels"></a>
+    <a href="renders/forma_gt_night_front.png"><img loading="lazy" src="renders/forma_gt_night_front.png" alt="The car at night with headlights on"></a>
+    <a href="renders/forma_gt_rear.png"><img loading="lazy" src="renders/forma_gt_rear.png" alt="Rear three-quarter view"></a>
+    <a href="renders/forma_gt_night_rear.png"><img loading="lazy" src="renders/forma_gt_night_rear.png" alt="Rear at night with glowing tail light"></a>
+    <a href="renders/forma_gt_side.png"><img loading="lazy" src="renders/forma_gt_side.png" alt="Side profile"></a>
+  </div>
+  <div class="bottom"><a class="cta" href="./#build">Build your own</a><a class="ghost" href="https://github.com/maxxzit/Car-Show">See the code on GitHub</a></div>
+</main>
+<footer><span>Forma GT · a concept car modelled with Forma, rendered with three.js</span><span>Lighting photos: Poly Haven (CC0)</span></footer>
+</body>
+</html>
