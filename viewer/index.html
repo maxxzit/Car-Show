@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forma GT — Studio</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0c0e; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #e8e8ea; }
+  canvas { display: block; }
+  #ui { position: fixed; left: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; user-select: none; }
+  #title { position: fixed; left: 24px; top: 20px; letter-spacing: .32em; font-weight: 300; font-size: 13px; opacity: .8; }
+  #title b { font-weight: 700; letter-spacing: .32em; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .lbl { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; width: 64px; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; }
+  .sw.on { border-color: #fff; }
+  button { background: rgba(255,255,255,.07); color: #e8e8ea; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.14); }
+  button.on { background: rgba(255,255,255,.22); }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; font-size: 12px; letter-spacing: .3em; opacity: .7; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="title"><b>FORMA</b> GT &nbsp;·&nbsp; STUDIO</div>
+<div id="load">LOADING</div>
+<div id="ui">
+  <div class="row"><span class="lbl">Paint</span><span id="paints" class="row"></span></div>
+  <div class="row"><span class="lbl">Wheels</span><span id="rims" class="row"></span></div>
+  <div class="row"><span class="lbl">Scene</span>
+    <button id="studio" class="on">Studio</button><button id="night">Night</button>
+    <button id="lights" class="on">Lights</button><button id="spin">Turntable</button>
+  </div>
+  <div class="row"><span class="lbl">Camera</span>
+    <button data-cam="hero">3/4 Front</button><button data-cam="rear">3/4 Rear</button>
+    <button data-cam="side">Side</button><button data-cam="low">Low</button><button data-cam="top">Top</button>
+    <button id="snap">Save photo</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+
+const params = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.72;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.5, 0);
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 2.5; controls.maxDistance = 18;
+
+// ---- Environment: studio reflections (local, no downloads) ----
+const pmrem = new THREE.PMREMGenerator(renderer);
+const studioEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+function makeNightEnv() {
+  // dark room with a few long softboxes for streak reflections on the paint
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(0x050608);
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const box = (c, i, p, sc) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(...p); m.scale.set(...sc); s.add(m); };
+  box(0xffffff, 2.2, [0, 6, 0], [10, 0.1, 1.2]);
+  box(0xffffff, 1.6, [-6, 2.5, 0], [0.1, 1.2, 9]);
+  box(0xffffff, 1.6, [6, 2.5, 0], [0.1, 1.2, 9]);
+  box(0x88aaff, 1.5, [0, 2, -8], [12, 0.6, 0.1]);
+  box(0xffaa77, 1.2, [0, 2, 8], [12, 0.6, 0.1]);
+  return pmrem.fromScene(s, 0.02).texture;
+}
+const nightEnv = makeNightEnv();
+scene.environment = studioEnv;
+scene.environmentIntensity = 0.7;
+
+// ---- Backdrop + floor ----
+const bgStudio = new THREE.Color(0x1a1c20), bgNight = new THREE.Color(0x040506);
+scene.background = bgStudio;
+scene.fog = new THREE.Fog(bgStudio, 14, 40);
+
+const floorMat = new THREE.MeshPhysicalMaterial({ color: 0x0c0d0f, roughness: 0.7, metalness: 0.0, envMapIntensity: 0.18 });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 96), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// soft ground contact shadow: a radial-gradient decal under the car
+const shCanvas = document.createElement('canvas'); shCanvas.width = shCanvas.height = 256;
+const g = shCanvas.getContext('2d'); const grd = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+grd.addColorStop(0, 'rgba(0,0,0,0.85)'); grd.addColorStop(0.55, 'rgba(0,0,0,0.45)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+const contact = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false }));
+contact.rotation.x = -Math.PI / 2; contact.position.y = 0.002; scene.add(contact);
+
+// ---- Lights ----
+const key = new THREE.DirectionalLight(0xffffff, 1.3);
+key.position.set(4, 9, 5); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.02; key.shadow.radius = 6;
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 25 });
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xbfd4ff, 0.8); rim.position.set(-6, 4, -5); scene.add(rim);
+const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x202020, 0.25); scene.add(hemi);
+
+// headlight beams (only noticeable in night mode)
+const beams = [];
+for (const z of [-0.6, 0.6]) {
+  const sp = new THREE.SpotLight(0xfff3e0, 0, 18, 0.42, 0.6, 1.4);
+  sp.position.set(2.25, 0.55, z); sp.target.position.set(8, 0, z * 1.6);
+  sp.castShadow = false; scene.add(sp, sp.target); beams.push(sp);
+}
+const tailGlow = new THREE.PointLight(0xff1a10, 0, 3, 2); tailGlow.position.set(-2.95, 0.04, 0); scene.add(tailGlow);
+
+// ---- Materials (physically based replacements for the Forma export) ----
+const paints = { 'Rosso': 0x5c0208, 'Midnight': 0x0b1a3a, 'Verde': 0x0f3b26, 'Bianco': 0xe9e9e6, 'Nero': 0x0a0a0b, 'Arancio': 0xc8440b, 'Argento': 0x9ea3a8 };
+const rimFinishes = { 'Graphite': [0x2a2c30, 0.3], 'Silver': [0xc9ccd0, 0.18], 'Gold': [0xb08a3e, 0.22], 'Black': [0x0d0d0e, 0.35] };
+
+const M = {
+  paint: new THREE.MeshPhysicalMaterial({ color: paints.Rosso, metalness: 0.6, roughness: 0.34, clearcoat: 1.0, clearcoatRoughness: 0.025, envMapIntensity: 1.0 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x05070a, metalness: 0, roughness: 0.12, transparent: true, opacity: 0.8, envMapIntensity: 0.9, depthWrite: false, side: THREE.DoubleSide, specularIntensity: 0.12, ior: 1.5 }),
+  lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.06, transmission: 1, thickness: 0.01, ior: 1.5, transparent: true, envMapIntensity: 1.4 }),
+  housing: new THREE.MeshStandardMaterial({ color: 0x111215, metalness: 1, roughness: 0.12 }),
+  projector: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e6, emissiveIntensity: 6 }),
+  drl: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe8f0ff, emissiveIntensity: 8 }),
+  taillight: new THREE.MeshPhysicalMaterial({ color: 0x5a0000, emissive: 0xff1508, emissiveIntensity: 5, roughness: 0.15, clearcoat: 1 }),
+  carbon: new THREE.MeshPhysicalMaterial({ color: 0x111214, metalness: 0.3, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.05 }),
+  grille: new THREE.MeshStandardMaterial({ color: 0x08090a, metalness: 0.2, roughness: 0.65 }),
+  satin: new THREE.MeshStandardMaterial({ color: 0x2c2d30, metalness: 1, roughness: 0.35 }),
+  chrome: new THREE.MeshStandardMaterial({ color: 0xf2f2f4, metalness: 1, roughness: 0.04 }),
+  mirror: new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 1, roughness: 0.06, envMapIntensity: 0.5 }),
+  titanium: new THREE.MeshStandardMaterial({ color: 0x8c86a0, metalness: 1, roughness: 0.22 }),
+  gloss_black: new THREE.MeshPhysicalMaterial({ color: 0x050506, metalness: 0.0, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.55 }),
+  plate: new THREE.MeshStandardMaterial({ color: 0xf2f1ea, roughness: 0.45 }),
+  alcantara: new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 1 }),
+  redstitch: new THREE.MeshStandardMaterial({ color: 0x8d0a12, roughness: 0.7 }),
+  leather: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.6 }),
+  tire: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.85, metalness: 0, envMapIntensity: 0.6 }),
+  rim: new THREE.MeshPhysicalMaterial({ color: 0xc9ccd0, metalness: 1, roughness: 0.18, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
+  disc: new THREE.MeshStandardMaterial({ color: 0x6d6e72, metalness: 1, roughness: 0.45 }),
+  caliper: new THREE.MeshPhysicalMaterial({ color: 0xf2c200, roughness: 0.3, clearcoat: 1 }),
+  liner: new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.95, side: THREE.DoubleSide }),
+  honeycomb: new THREE.MeshStandardMaterial({ color: 0x141518, metalness: 0.7, roughness: 0.35 }),
+};
+const emissiveBase = { projector: 5, drl: 6, taillight: 4 };
+
+// ---- Post-processing ----
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+gtao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: 24 });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+gtao.blendIntensity = 0.6;
+composer.addPass(gtao);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.25, 3.2);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
+
+// ---- Load the Forma model ----
+const car = new THREE.Group(); scene.add(car);
+new GLTFLoader().load('../forma_gt_v3.glb', (gltf) => {
+  const root = gltf.scene;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const name = o.material && o.material.name;
+    if (M[name]) o.material = M[name];
+    o.castShadow = !['glass', 'lens'].includes(name);
+    o.receiveShadow = true;
+    if (name === 'glass') o.renderOrder = 2;
+  });
+  car.add(root);
+  // put the tyres exactly on the floor
+  const box = new THREE.Box3().setFromObject(root);
+  root.position.y -= box.min.y;
+  document.getElementById('load').remove();
+  setCam(params.get('cam') || 'hero', true);
+  if (params.get('night')) setNight(true);
+  window.__ready = true;
+});
+
+// ---- UI ----
+const paintRow = document.getElementById('paints');
+for (const [n, c] of Object.entries(paints)) {
+  const s = document.createElement('span'); s.className = 'sw' + (n === 'Rosso' ? ' on' : ''); s.title = n;
+  s.style.background = '#' + new THREE.Color(c).getHexString();
+  s.onclick = () => { M.paint.color.set(c); M.paint.metalness = (n === 'Bianco' || n === 'Nero') ? 0.15 : 0.55; paintRow.querySelectorAll('.sw').forEach(e => e.classList.remove('on')); s.classList.add('on'); };
+  paintRow.appendChild(s);
+}
+const rimRow = document.getElementById('rims');
+for (const [n, [c, r]] of Object.entries(rimFinishes)) {
+  const s = document.createElement('span'); s.className = 'sw' + (n === 'Silver' ? ' on' : ''); s.title = n;
+  s.style.background = '#' + new THREE.Color(c).getHexString();
+  s.onclick = () => { M.rim.color.set(c); M.rim.roughness = r; rimRow.querySelectorAll('.sw').forEach(e => e.classList.remove('on')); s.classList.add('on'); };
+  rimRow.appendChild(s);
+}
+
+let lightsOn = true, night = false, spin = false;
+function applyLights() {
+  for (const k in emissiveBase) M[k].emissiveIntensity = lightsOn ? emissiveBase[k] * (night ? 1.0 : 1) : 0;
+  beams.forEach(b => b.intensity = lightsOn && night ? 60 : 0);
+  tailGlow.intensity = lightsOn && night ? 2.5 : 0;
+}
+function setNight(v) {
+  night = v;
+  scene.environment = v ? nightEnv : studioEnv;
+  scene.background = v ? bgNight : bgStudio;
+  scene.fog.color = v ? bgNight : bgStudio;
+  floorMat.color.set(v ? 0x060607 : 0x0c0d0f);
+  key.intensity = v ? 0.35 : 1.3; rim.intensity = v ? 0.6 : 0.8; hemi.intensity = v ? 0.03 : 0.25;
+  bloom.strength = v ? 0.35 : 0.22;
+  document.getElementById('studio').classList.toggle('on', !v);
+  document.getElementById('night').classList.toggle('on', v);
+  applyLights();
+}
+document.getElementById('studio').onclick = () => setNight(false);
+document.getElementById('night').onclick = () => setNight(true);
+document.getElementById('lights').onclick = (e) => { lightsOn = !lightsOn; e.target.classList.toggle('on', lightsOn); applyLights(); };
+document.getElementById('spin').onclick = (e) => { spin = !spin; controls.autoRotate = spin; controls.autoRotateSpeed = 0.8; e.target.classList.toggle('on', spin); };
+
+const cams = {
+  hero: [[6.2, 1.55, 4.6], [0.1, 0.45, 0]],
+  rear: [[-6.0, 1.7, 4.4], [-0.2, 0.5, 0]],
+  side: [[0.0, 0.75, 9.6], [0, 0.5, 0]],
+  low: [[4.6, 0.38, 2.9], [0.6, 0.55, 0]],
+  top: [[0.01, 10.5, 0.01], [0, 0, 0]],
+};
+let camAnim = null;
+function setCam(k, instant) {
+  const [p, t] = cams[k];
+  if (instant) { camera.position.set(...p); controls.target.set(...t); controls.update(); return; }
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), s: performance.now() };
+}
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
+
+async function snap(name) {
+  composer.render();
+  const url = renderer.domElement.toDataURL('image/png');
+  try {
+    const r = await fetch('/save?name=' + encodeURIComponent(name || ('forma_gt_' + Date.now() + '.png')), { method: 'POST', body: url });
+    if (!r.ok) throw 0;
+  } catch { const a = document.createElement('a'); a.href = url; a.download = name || 'forma_gt.png'; a.click(); }
+}
+document.getElementById('snap').onclick = () => snap();
+window.__scene = scene; window.__composer = composer; window.__pick = (sx, sy) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(sx*2-1, -(sy*2-1)), camera); return rc.intersectObjects(car.children, true).slice(0,4).map(h => [h.object.name, h.object.material.name, h.point.toArray().map(v=>+v.toFixed(2))]); };
+window.__api = { setCam, setNight, snap, M, setLights: (v) => { lightsOn = v; applyLights(); }, ui: (v) => { document.getElementById('ui').style.display = v ? '' : 'none'; document.getElementById('title').style.display = v ? '' : 'none'; } };
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+});
+
+applyLights();
+renderer.setAnimationLoop(() => {
+  if (camAnim) {
+    const t = Math.min(1, (performance.now() - camAnim.s) / 1100), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+    if (t >= 1) camAnim = null;
+  }
+  controls.update();
+  composer.render();
+});
+</script>
+</body>
+</html>
