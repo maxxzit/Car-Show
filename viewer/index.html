@@ -2,22 +2,52 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forma GT — Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forma GT — Car Show</title>
+<meta name="description" content="A mid-engine sports car modelled in Forma and shown in a real-time 3D studio: change the paint, open the doors, spin the wheels, switch to night.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Forma GT — Car Show">
+<meta property="og:description" content="A mid-engine sports car modelled in Forma, in a real-time 3D studio you can explore in the browser.">
+<meta property="og:image" content="https://maxxzit.github.io/Car-Show/renders/forma_gt_hero.png">
+<meta property="og:url" content="https://maxxzit.github.io/Car-Show/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://maxxzit.github.io/Car-Show/renders/forma_gt_hero.png">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0c0e'/%3E%3Cpath d='M8 40c6-10 14-14 26-14 9 0 16 4 22 10v6H8z' fill='%23a3121c'/%3E%3Ccircle cx='20' cy='42' r='6' fill='%23ddd'/%3E%3Ccircle cx='46' cy='42' r='6' fill='%23ddd'/%3E%3C/svg%3E">
 <style>
-  html, body { margin: 0; height: 100%; background: #0b0c0e; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #e8e8ea; }
-  canvas { display: block; }
-  #ui { position: fixed; left: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; user-select: none; }
-  #title { position: fixed; left: 24px; top: 20px; letter-spacing: .32em; font-weight: 300; font-size: 13px; opacity: .8; }
+  html, body { margin: 0; height: 100%; background: #0b0c0e; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #e8e8ea; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; touch-action: none; }
+  #title { position: fixed; left: 24px; top: 20px; letter-spacing: .32em; font-weight: 300; font-size: 13px; opacity: .8; pointer-events: none; }
   #title b { font-weight: 700; letter-spacing: .32em; }
+  #ui { position: fixed; left: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; user-select: none; max-width: calc(100vw - 40px); }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .lbl { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; width: 64px; }
-  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; }
-  .sw.on { border-color: #fff; }
-  button { background: rgba(255,255,255,.07); color: #e8e8ea; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  .lbl { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; width: 64px; flex: none; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; padding: 0; }
+  .sw.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.15); }
+  button { background: rgba(255,255,255,.07); color: #e8e8ea; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
   button:hover { background: rgba(255,255,255,.14); }
-  button.on { background: rgba(255,255,255,.22); }
-  #load { position: fixed; inset: 0; display: grid; place-items: center; font-size: 12px; letter-spacing: .3em; opacity: .7; }
+  button.on { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.35); }
+  button:focus-visible, .sw:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  #tr { position: fixed; right: 16px; top: 14px; display: flex; gap: 8px; }
+  #menu { display: none; }
+  #hint { position: fixed; right: 20px; bottom: 22px; font-size: 11px; letter-spacing: .08em; opacity: 0; transition: opacity 1s; pointer-events: none; text-align: right; line-height: 1.6; }
+  #hint.show { opacity: .55; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0c0e; z-index: 5; transition: opacity .6s; }
+  #load .box { width: min(280px, 70vw); text-align: center; font-size: 11px; letter-spacing: .3em; }
+  #load .bar { height: 2px; background: rgba(255,255,255,.12); margin-top: 14px; overflow: hidden; border-radius: 2px; }
+  #load .fill { height: 100%; width: 0%; background: #e8e8ea; transition: width .2s; }
+  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(20,21,24,.92); border: 1px solid rgba(255,255,255,.15); padding: 8px 14px; border-radius: 8px; font-size: 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  @media (max-width: 760px), (max-height: 520px) {
+    #title { left: 16px; top: 16px; font-size: 11px; }
+    #menu { display: block; }
+    #title .sub { display: none; }
+    #ui { left: 10px; right: 10px; bottom: 10px; max-width: none; padding: 12px; border-radius: 12px; background: rgba(12,13,16,.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.08); max-height: 55vh; overflow-y: auto; transform: translateY(calc(100% + 20px)); transition: transform .3s; }
+    #ui.open { transform: none; }
+    .lbl { width: 54px; }
+    button { padding: 7px 10px; }
+    #hint { display: none; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -27,21 +57,31 @@
 </script>
 </head>
 <body>
-<div id="title"><b>FORMA</b> GT &nbsp;·&nbsp; STUDIO</div>
-<div id="load">LOADING</div>
+<div id="title"><b>FORMA</b> GT<span class="sub"> &nbsp;·&nbsp; CAR SHOW</span></div>
+<div id="load"><div class="box"><div id="loadtxt">LOADING</div><div class="bar"><div class="fill" id="fill"></div></div></div></div>
+<div id="tr">
+  <button id="menu" aria-expanded="false" aria-controls="ui">Options</button>
+  <button id="fs" title="Fullscreen">Fullscreen</button>
+</div>
 <div id="ui">
-  <div class="row"><span class="lbl">Paint</span><span id="paints" class="row"></span></div>
-  <div class="row"><span class="lbl">Wheels</span><span id="rims" class="row"></span></div>
+  <div class="row"><span class="lbl">Paint</span><span id="paints" class="row" role="group" aria-label="Paint colour"></span></div>
+  <div class="row"><span class="lbl">Wheels</span><span id="rims" class="row" role="group" aria-label="Wheel finish"></span></div>
   <div class="row"><span class="lbl">Scene</span>
-    <button id="studio" class="on">Studio</button><button id="night">Night</button>
+    <button data-scene="studio" class="on">Studio</button><button data-scene="garage">Garage</button>
+    <button data-scene="dusk">Dusk</button><button data-scene="night">Night</button>
+  </div>
+  <div class="row"><span class="lbl">Car</span>
+    <button id="doors">Doors</button><button id="drive">Spin wheels</button>
     <button id="lights" class="on">Lights</button><button id="spin">Turntable</button>
   </div>
   <div class="row"><span class="lbl">Camera</span>
     <button data-cam="hero">3/4 Front</button><button data-cam="rear">3/4 Rear</button>
     <button data-cam="side">Side</button><button data-cam="low">Low</button><button data-cam="top">Top</button>
-    <button id="snap">Save photo</button>
+    <button data-cam="cabin">Interior</button><button id="snap">Save photo</button>
   </div>
 </div>
+<div id="hint">Drag to orbit · scroll or pinch to zoom<br>Click a door to open it</div>
+<div id="toast"></div>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -53,10 +93,21 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 
 const params = new URLSearchParams(location.search);
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const $ = (id) => document.getElementById(id);
+const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
+const lowPower = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+} catch (e) {
+  $('loadtxt').textContent = 'THIS BROWSER CANNOT SHOW 3D (WEBGL IS OFF)'; throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.72;
@@ -65,76 +116,94 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 300);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.target.set(0, 0.5, 0);
 controls.maxPolarAngle = Math.PI * 0.495;
-controls.minDistance = 2.5; controls.maxDistance = 18;
+controls.minDistance = 1.2; controls.maxDistance = 30;
 
-// ---- Environment: studio reflections (local, no downloads) ----
+// ---------- Environments (all generated locally, no downloads) ----------
 const pmrem = new THREE.PMREMGenerator(renderer);
 const studioEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const glow = (s, c, i, p, sc) => { const m = new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(...p); m.scale.set(...sc); s.add(m); return m; };
 
 function makeNightEnv() {
-  // dark room with a few long softboxes for streak reflections on the paint
-  const s = new THREE.Scene();
-  s.background = new THREE.Color(0x050608);
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const box = (c, i, p, sc) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(...p); m.scale.set(...sc); s.add(m); };
-  box(0xffffff, 2.2, [0, 6, 0], [10, 0.1, 1.2]);
-  box(0xffffff, 1.6, [-6, 2.5, 0], [0.1, 1.2, 9]);
-  box(0xffffff, 1.6, [6, 2.5, 0], [0.1, 1.2, 9]);
-  box(0x88aaff, 1.5, [0, 2, -8], [12, 0.6, 0.1]);
-  box(0xffaa77, 1.2, [0, 2, 8], [12, 0.6, 0.1]);
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x050608);
+  glow(s, 0xffffff, 2.2, [0, 6, 0], [10, 0.1, 1.2]);
+  glow(s, 0xffffff, 1.6, [-6, 2.5, 0], [0.1, 1.2, 9]);
+  glow(s, 0xffffff, 1.6, [6, 2.5, 0], [0.1, 1.2, 9]);
+  glow(s, 0x88aaff, 1.5, [0, 2, -8], [12, 0.6, 0.1]);
+  glow(s, 0xffaa77, 1.2, [0, 2, 8], [12, 0.6, 0.1]);
   return pmrem.fromScene(s, 0.02).texture;
 }
-const nightEnv = makeNightEnv();
+function makeGarageEnv() {
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x101114);
+  const room = new THREE.Mesh(new THREE.BoxGeometry(24, 8, 24), new THREE.MeshBasicMaterial({ color: 0x3a3c42, side: THREE.BackSide }));
+  room.position.y = 3.6; s.add(room);
+  for (let i = -2; i <= 2; i++) glow(s, 0xf4f6ff, 6.0, [i * 2.2, 4.4, 0], [0.25, 0.05, 8]);
+  glow(s, 0xffffff, 1.2, [0, 2.2, -11.9], [16, 2.4, 0.1]);
+  glow(s, 0xffffff, 1.2, [0, 2.2, 11.9], [16, 2.4, 0.1]);
+  glow(s, 0xffffff, 0.9, [11.9, 2.2, 0], [0.1, 2.4, 16]);
+  glow(s, 0xffffff, 0.9, [-11.9, 2.2, 0], [0.1, 2.4, 16]);
+  return pmrem.fromScene(s, 0.03).texture;
+}
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color(0x141a46) }, mid: { value: new THREE.Color(0xb0506a) }, bot: { value: new THREE.Color(0xffa060) } },
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 top, mid, bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.06 ? mix(mid, top, smoothstep(0.06, 0.55, h)) : mix(bot * 0.55, mid, smoothstep(-0.05, 0.06, h)); gl_FragColor = vec4(c, 1.0); }',
+});
+function makeDuskEnv() {
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), skyMat.clone()));
+  glow(s, 0xffb070, 6, [-30, 4, 22], [6, 3, 0.2]).lookAt(0, 0, 0);
+  return pmrem.fromScene(s, 0.02).texture;
+}
+const envs = { studio: studioEnv, night: makeNightEnv(), garage: makeGarageEnv(), dusk: makeDuskEnv() };
 scene.environment = studioEnv;
 scene.environmentIntensity = 0.7;
 
-// ---- Backdrop + floor ----
-const bgStudio = new THREE.Color(0x1a1c20), bgNight = new THREE.Color(0x040506);
-scene.background = bgStudio;
-scene.fog = new THREE.Fog(bgStudio, 14, 40);
-
+// ---------- Backdrop, floor, set dressing ----------
+const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24), skyMat); sky.visible = false; scene.add(sky);
+scene.background = new THREE.Color(0x1a1c20);
+scene.fog = new THREE.Fog(0x1a1c20, 14, 40);
 const floorMat = new THREE.MeshPhysicalMaterial({ color: 0x0c0d0f, roughness: 0.7, metalness: 0.0, envMapIntensity: 0.18 });
-const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 96), floorMat);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 96), floorMat);
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-
-// soft ground contact shadow: a radial-gradient decal under the car
 const shCanvas = document.createElement('canvas'); shCanvas.width = shCanvas.height = 256;
-const g = shCanvas.getContext('2d'); const grd = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+const g2 = shCanvas.getContext('2d'); const grd = g2.createRadialGradient(128, 128, 10, 128, 128, 128);
 grd.addColorStop(0, 'rgba(0,0,0,0.85)'); grd.addColorStop(0.55, 'rgba(0,0,0,0.45)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
-g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+g2.fillStyle = grd; g2.fillRect(0, 0, 256, 256);
 const contact = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false }));
 contact.rotation.x = -Math.PI / 2; contact.position.y = 0.002; scene.add(contact);
+// garage ceiling light strips (visible only in the garage scene)
+const garageSet = new THREE.Group(); garageSet.visible = false; scene.add(garageSet);
+for (let i = -2; i <= 2; i++) { const m = new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf4f6ff).multiplyScalar(2.2) })); m.position.set(0, 4.4, i * 2.2); m.scale.set(7, 0.04, 0.16); garageSet.add(m); }
 
-// ---- Lights ----
+// ---------- Lights ----------
 const key = new THREE.DirectionalLight(0xffffff, 1.3);
 key.position.set(4, 9, 5); key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.02; key.shadow.radius = 6;
-Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 25 });
+key.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.02; key.shadow.radius = 6;
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 30 });
 scene.add(key);
 const rim = new THREE.DirectionalLight(0xbfd4ff, 0.8); rim.position.set(-6, 4, -5); scene.add(rim);
 const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x202020, 0.25); scene.add(hemi);
-
-// headlight beams (only noticeable in night mode)
 const beams = [];
 for (const z of [-0.6, 0.6]) {
   const sp = new THREE.SpotLight(0xfff3e0, 0, 18, 0.42, 0.6, 1.4);
   sp.position.set(2.25, 0.55, z); sp.target.position.set(8, 0, z * 1.6);
-  sp.castShadow = false; scene.add(sp, sp.target); beams.push(sp);
+  scene.add(sp, sp.target); beams.push(sp);
 }
 const tailGlow = new THREE.PointLight(0xff1a10, 0, 3, 2); tailGlow.position.set(-2.95, 0.04, 0); scene.add(tailGlow);
 
-// ---- Materials (physically based replacements for the Forma export) ----
+// ---------- Materials ----------
 const paints = { 'Rosso': 0x5c0208, 'Midnight': 0x0b1a3a, 'Verde': 0x0f3b26, 'Bianco': 0xe9e9e6, 'Nero': 0x0a0a0b, 'Arancio': 0xc8440b, 'Argento': 0x9ea3a8 };
 const rimFinishes = { 'Graphite': [0x2a2c30, 0.3], 'Silver': [0xc9ccd0, 0.18], 'Gold': [0xb08a3e, 0.22], 'Black': [0x0d0d0e, 0.35] };
-
 const M = {
   paint: new THREE.MeshPhysicalMaterial({ color: paints.Rosso, metalness: 0.6, roughness: 0.34, clearcoat: 1.0, clearcoatRoughness: 0.025, envMapIntensity: 1.0 }),
-  glass: new THREE.MeshPhysicalMaterial({ color: 0x05070a, metalness: 0, roughness: 0.12, transparent: true, opacity: 0.8, envMapIntensity: 0.9, depthWrite: false, side: THREE.DoubleSide, specularIntensity: 0.12, ior: 1.5 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x05070a, metalness: 0, roughness: 0.12, transparent: true, opacity: 0.62, envMapIntensity: 0.9, depthWrite: false, side: THREE.DoubleSide, specularIntensity: 0.12, ior: 1.5 }),
   lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.06, transmission: 1, thickness: 0.01, ior: 1.5, transparent: true, envMapIntensity: 1.4 }),
   housing: new THREE.MeshStandardMaterial({ color: 0x111215, metalness: 1, roughness: 0.12 }),
   projector: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e6, emissiveIntensity: 6 }),
@@ -153,29 +222,63 @@ const M = {
   leather: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.6 }),
   tire: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.85, metalness: 0, envMapIntensity: 0.6 }),
   rim: new THREE.MeshPhysicalMaterial({ color: 0xc9ccd0, metalness: 1, roughness: 0.18, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
-  disc: new THREE.MeshStandardMaterial({ color: 0x6d6e72, metalness: 1, roughness: 0.45 }),
+  disc: new THREE.MeshStandardMaterial({ color: 0x6d6e72, metalness: 1, roughness: 0.45, emissive: 0xff3a00, emissiveIntensity: 0 }),
   caliper: new THREE.MeshPhysicalMaterial({ color: 0xf2c200, roughness: 0.3, clearcoat: 1 }),
   liner: new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.95, side: THREE.DoubleSide }),
   honeycomb: new THREE.MeshStandardMaterial({ color: 0x141518, metalness: 0.7, roughness: 0.35 }),
+  gauge: new THREE.MeshStandardMaterial({ color: 0x05070a, emissive: 0x3a8cff, emissiveIntensity: 1.4, roughness: 0.3 }),
+  screen: new THREE.MeshStandardMaterial({ color: 0x05070a, emissive: 0x3d6fd8, emissiveIntensity: 0.45, roughness: 0.2 }),
 };
 const emissiveBase = { projector: 5, drl: 6, taillight: 4 };
 
-// ---- Post-processing ----
+// metallic flake: jitter the base-layer normal per ~1.5 mm cell; the clear coat above stays mirror-smooth
+M.paint.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlake;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlake = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlake;')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 fc = floor(vFlake * 650.0);
+        vec3 r = fract(sin(vec3(dot(fc, vec3(12.9898, 78.233, 37.719)), dot(fc, vec3(39.346, 11.135, 83.155)), dot(fc, vec3(73.156, 52.235, 9.151)))) * 43758.5453);
+        float fade = 1.0 - smoothstep(0.0006, 0.0025, length(fwidth(vFlake)));
+        normal = normalize(normal + (r - 0.5) * 0.08 * fade); }`);
+};
+
+// ---------- Post-processing ----------
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-gtao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: 24 });
-gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+gtao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: lowPower ? 12 : 24 });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: lowPower ? 8 : 16 });
 gtao.blendIntensity = 0.6;
 composer.addPass(gtao);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.25, 3.2);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
-composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
+const smaa = new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
+composer.addPass(smaa);
 
-// ---- Load the Forma model ----
+// ---------- Tyre sidewall lettering (decal texture, no UVs needed) ----------
+function sidewallTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
+  const x = c.getContext('2d'); x.translate(512, 512);
+  x.fillStyle = 'rgba(205,205,208,0.95)'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const ring = (text, r, size, start) => {
+    x.font = `700 ${size}px "Segoe UI", system-ui, sans-serif`;
+    const chars = [...text]; const step = (size * 0.78) / r; let a = start - (chars.length - 1) * step / 2;
+    for (const ch of chars) { x.save(); x.rotate(a); x.translate(0, -r); x.fillText(ch, 0, 0); x.restore(); a += step; }
+  };
+  const R = 512 * (0.305 / 0.36);
+  ring('FORMA  PERFORMANCE', R, 46, 0);
+  ring('285/30 ZR20  ·  101Y', R, 34, Math.PI);
+  return new THREE.CanvasTexture(c);
+}
+const sidewallMat = new THREE.MeshStandardMaterial({ map: sidewallTexture(), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
+
+// ---------- Load the Forma model ----------
 const car = new THREE.Group(); scene.add(car);
-new GLTFLoader().load('../forma_gt_v3.glb', (gltf) => {
+const doors = {}; const wheels = []; let doorT = { door_r: 0, door_l: 0 }, doorGoal = { door_r: 0, door_l: 0 };
+const loader = new GLTFLoader();
+loader.load('../forma_gt.glb', (gltf) => {
   const root = gltf.scene;
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -186,96 +289,194 @@ new GLTFLoader().load('../forma_gt_v3.glb', (gltf) => {
     if (name === 'glass') o.renderOrder = 2;
   });
   car.add(root);
-  // put the tyres exactly on the floor
   const box = new THREE.Box3().setFromObject(root);
   root.position.y -= box.min.y;
-  document.getElementById('load').remove();
-  setCam(params.get('cam') || 'hero', true);
-  if (params.get('night')) setNight(true);
+  root.updateMatrixWorld(true);
+
+  // doors: scissor hinge at the front top corner of each door, panel + window + handle move together
+  for (const [side, zs] of [['door_r', 1], ['door_l', -1]]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(1.035, 0.62, zs * 0.87);
+    root.add(pivot); pivot.updateMatrixWorld(true);
+    for (const n of [side, side === 'door_r' ? 'win_r' : 'win_l', side === 'door_r' ? 'handle_r' : 'handle_l']) {
+      const o = root.getObjectByName(n); if (o) pivot.attach(o);
+    }
+    pivot.userData.side = zs; doors[side] = pivot;
+  }
+  // wheels: spin the tyre, rim and disc nodes about the axle; callipers stay put
+  root.traverse((o) => { if (/^(tire|rim|disc)_\d$/.test(o.name)) wheels.push(o); });
+  // sidewall lettering on each tyre's outer face
+  root.traverse((o) => {
+    if (!/^tire_\d$/.test(o.name)) return;
+    const mesh = o.children.find((c) => c.isMesh) || o; mesh.updateMatrixWorld(true);
+    const ctr = new THREE.Vector3(); o.getWorldPosition(ctr);
+    const out = ctr.z > 0 ? 1 : -1;
+    const pos = ctr.clone().add(new THREE.Vector3(0, 0, out * 0.115));
+    const geo = new DecalGeometry(mesh, pos, new THREE.Euler(0, out > 0 ? 0 : Math.PI, 0), new THREE.Vector3(0.72, 0.72, 0.09));
+    geo.applyMatrix4(mesh.matrixWorld.clone().invert());
+    const decal = new THREE.Mesh(geo, sidewallMat); decal.renderOrder = 1; mesh.add(decal);
+  });
+
+  $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700);
+  if (params.get('scene')) setScene(params.get('scene'));
+  if (params.get('night')) setScene('night');
+  if (params.has('nofly') || params.has('cam') || reducedMotion) setCam(params.get('cam') || 'hero', true); else flyIn();
+  setTimeout(() => $('hint').classList.add('show'), 4500); setTimeout(() => $('hint').classList.remove('show'), 12000);
   window.__ready = true;
-});
+}, (e) => {
+  const total = e.lengthComputable && e.total > 400000 ? e.total : 1100000;
+  $('fill').style.width = Math.min(100, (e.loaded / total) * 100) + '%';
+}, (err) => { $('loadtxt').textContent = 'COULD NOT LOAD THE CAR — PLEASE RELOAD'; console.error(err); });
 
-// ---- UI ----
-const paintRow = document.getElementById('paints');
-for (const [n, c] of Object.entries(paints)) {
-  const s = document.createElement('span'); s.className = 'sw' + (n === 'Rosso' ? ' on' : ''); s.title = n;
-  s.style.background = '#' + new THREE.Color(c).getHexString();
-  s.onclick = () => { M.paint.color.set(c); M.paint.metalness = (n === 'Bianco' || n === 'Nero') ? 0.15 : 0.55; paintRow.querySelectorAll('.sw').forEach(e => e.classList.remove('on')); s.classList.add('on'); };
-  paintRow.appendChild(s);
+// ---------- UI ----------
+function swatches(rowId, entries, onPick, initial) {
+  const row = $(rowId);
+  for (const [n, val] of entries) {
+    const s = document.createElement('button'); s.className = 'sw' + (n === initial ? ' on' : ''); s.title = n; s.setAttribute('aria-label', n);
+    s.style.background = '#' + new THREE.Color(Array.isArray(val) ? val[0] : val).getHexString();
+    s.onclick = () => { onPick(val, n); row.querySelectorAll('.sw').forEach((e) => e.classList.remove('on')); s.classList.add('on'); };
+    row.appendChild(s);
+  }
 }
-const rimRow = document.getElementById('rims');
-for (const [n, [c, r]] of Object.entries(rimFinishes)) {
-  const s = document.createElement('span'); s.className = 'sw' + (n === 'Silver' ? ' on' : ''); s.title = n;
-  s.style.background = '#' + new THREE.Color(c).getHexString();
-  s.onclick = () => { M.rim.color.set(c); M.rim.roughness = r; rimRow.querySelectorAll('.sw').forEach(e => e.classList.remove('on')); s.classList.add('on'); };
-  rimRow.appendChild(s);
-}
+swatches('paints', Object.entries(paints), (c, n) => { M.paint.color.set(c); M.paint.metalness = (n === 'Bianco' || n === 'Nero') ? 0.15 : 0.55; }, 'Rosso');
+swatches('rims', Object.entries(rimFinishes), ([c, r]) => { M.rim.color.set(c); M.rim.roughness = r; }, 'Silver');
 
-let lightsOn = true, night = false, spin = false;
+const SCENES = {
+  studio: { bg: 0x1a1c20, fog: [0x1a1c20, 14, 40], env: 0.7, floor: [0x0c0d0f, 0.7, 0.18], key: [0xffffff, 1.3, [4, 9, 5]], rim: [0xbfd4ff, 0.8], hemi: 0.25, bloom: 0.22, exp: 0.72, dark: false },
+  garage: { bg: 0x16171a, fog: [0x16171a, 12, 34], env: 1.0, floor: [0x3a3b3f, 0.34, 0.7], key: [0xf4f6ff, 1.4, [3, 8, 4]], rim: [0xbfd4ff, 0.45], hemi: 0.3, bloom: 0.25, exp: 0.9, dark: false, set: garageSet },
+  dusk: { bg: null, fog: [0x3a2836, 16, 55], env: 0.9, floor: [0x16161c, 0.5, 0.3], key: [0xffb27a, 1.15, [-8, 2.6, 6]], rim: [0x8a90ff, 0.35], hemi: 0.18, bloom: 0.3, exp: 0.8, dark: true, sky: true },
+  night: { bg: 0x040506, fog: [0x040506, 14, 40], env: 0.7, floor: [0x060607, 0.7, 0.18], key: [0xffffff, 0.35, [4, 9, 5]], rim: [0xbfd4ff, 0.6], hemi: 0.03, bloom: 0.35, exp: 0.72, dark: true, glowBrakes: true },
+};
+let lightsOn = true, sceneName = 'studio', spin = false, drive = false;
 function applyLights() {
-  for (const k in emissiveBase) M[k].emissiveIntensity = lightsOn ? emissiveBase[k] * (night ? 1.0 : 1) : 0;
-  beams.forEach(b => b.intensity = lightsOn && night ? 60 : 0);
-  tailGlow.intensity = lightsOn && night ? 2.5 : 0;
+  const S = SCENES[sceneName];
+  for (const k in emissiveBase) M[k].emissiveIntensity = lightsOn ? emissiveBase[k] : 0;
+  beams.forEach((b) => b.intensity = lightsOn && S.dark ? 60 : 0);
+  tailGlow.intensity = lightsOn && S.dark ? 2.5 : 0;
+  M.disc.emissiveIntensity = S.glowBrakes ? 1.6 : 0;
 }
-function setNight(v) {
-  night = v;
-  scene.environment = v ? nightEnv : studioEnv;
-  scene.background = v ? bgNight : bgStudio;
-  scene.fog.color = v ? bgNight : bgStudio;
-  floorMat.color.set(v ? 0x060607 : 0x0c0d0f);
-  key.intensity = v ? 0.35 : 1.3; rim.intensity = v ? 0.6 : 0.8; hemi.intensity = v ? 0.03 : 0.25;
-  bloom.strength = v ? 0.35 : 0.22;
-  document.getElementById('studio').classList.toggle('on', !v);
-  document.getElementById('night').classList.toggle('on', v);
+function setScene(name) {
+  const S = SCENES[name]; if (!S) return; sceneName = name;
+  scene.environment = envs[name]; scene.environmentIntensity = S.env;
+  sky.visible = !!S.sky; scene.background = S.bg === null ? null : new THREE.Color(S.bg);
+  scene.fog.color.set(S.fog[0]); scene.fog.near = S.fog[1]; scene.fog.far = S.fog[2];
+  floorMat.color.set(S.floor[0]); floorMat.roughness = S.floor[1]; floorMat.envMapIntensity = S.floor[2];
+  key.color.set(S.key[0]); key.intensity = S.key[1]; key.position.set(...S.key[2]);
+  rim.color.set(S.rim[0]); rim.intensity = S.rim[1]; hemi.intensity = S.hemi;
+  bloom.strength = S.bloom; renderer.toneMappingExposure = S.exp;
+  garageSet.visible = S.set === garageSet;
+  document.querySelectorAll('[data-scene]').forEach((b) => b.classList.toggle('on', b.dataset.scene === name));
   applyLights();
 }
-document.getElementById('studio').onclick = () => setNight(false);
-document.getElementById('night').onclick = () => setNight(true);
-document.getElementById('lights').onclick = (e) => { lightsOn = !lightsOn; e.target.classList.toggle('on', lightsOn); applyLights(); };
-document.getElementById('spin').onclick = (e) => { spin = !spin; controls.autoRotate = spin; controls.autoRotateSpeed = 0.8; e.target.classList.toggle('on', spin); };
+document.querySelectorAll('[data-scene]').forEach((b) => b.onclick = () => setScene(b.dataset.scene));
+$('lights').onclick = (e) => { lightsOn = !lightsOn; e.currentTarget.classList.toggle('on', lightsOn); applyLights(); };
+$('spin').onclick = (e) => { spin = !spin; controls.autoRotate = spin; controls.autoRotateSpeed = 0.8; e.currentTarget.classList.toggle('on', spin); };
+$('drive').onclick = (e) => { drive = !drive; e.currentTarget.classList.toggle('on', drive); };
+function toggleDoor(side) { doorGoal[side] = doorGoal[side] > 0.5 ? 0 : 1; syncDoorBtn(); }
+function syncDoorBtn() { $('doors').classList.toggle('on', doorGoal.door_r > 0.5 || doorGoal.door_l > 0.5); }
+$('doors').onclick = () => { const open = !(doorGoal.door_r > 0.5 && doorGoal.door_l > 0.5); doorGoal.door_r = doorGoal.door_l = open ? 1 : 0; syncDoorBtn(); };
+$('menu').onclick = () => { const o = $('ui').classList.toggle('open'); $('menu').setAttribute('aria-expanded', o); $('menu').classList.toggle('on', o); };
+$('fs').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => toast('Fullscreen is not available here'));
+  else toast('Fullscreen is not available on this device');
+};
+document.addEventListener('fullscreenchange', () => { $('fs').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
 
+// click/tap a door to open or close it (ignores drags)
+const ray = new THREE.Raycaster(); let downAt = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; fly = null; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  const hit = ray.intersectObjects(car.children, true)[0]; if (!hit) return;
+  for (let o = hit.object; o; o = o.parent) for (const k in doors) if (doors[k] === o) return toggleDoor(k);
+});
+
+// ---------- Cameras ----------
 const cams = {
   hero: [[6.2, 1.55, 4.6], [0.1, 0.45, 0]],
   rear: [[-6.0, 1.7, 4.4], [-0.2, 0.5, 0]],
   side: [[0.0, 0.75, 9.6], [0, 0.5, 0]],
   low: [[4.6, 0.38, 2.9], [0.6, 0.55, 0]],
   top: [[0.01, 10.5, 0.01], [0, 0, 0]],
+  cabin: [[2.4, 2.6, 3.4], [-0.05, 0.55, 0]],
 };
-let camAnim = null;
-function setCam(k, instant) {
-  const [p, t] = cams[k];
-  if (instant) { camera.position.set(...p); controls.target.set(...t); controls.update(); return; }
-  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), s: performance.now() };
+// keep the whole car in frame on tall/narrow screens: pull the camera back as the aspect drops
+const fitScale = () => Math.min(3, Math.max(0.84, (camera.aspect < 1 ? 1.2 : 1.35) / camera.aspect));
+function camPose(k) {
+  const [p, t] = cams[k]; const T = new THREE.Vector3(...t); const P = new THREE.Vector3(...p);
+  if (k !== 'cabin') P.sub(T).multiplyScalar(fitScale()).add(T);
+  return [P, T];
 }
-document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
+let camAnim = null, fly = null, lastCam = 'hero';
+function setCam(k, instant) {
+  if (!cams[k]) return; lastCam = k; fly = null;
+  const [P, T] = camPose(k);
+  if (k === 'cabin') { doorGoal.door_r = doorGoal.door_l = 1; syncDoorBtn(); }
+  if (instant) { camera.position.copy(P); controls.target.copy(T); controls.update(); return; }
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: P, t1: T, s: performance.now() };
+}
+document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => setCam(b.dataset.cam));
+function flyIn() {
+  const [P, T] = camPose('hero');
+  const off = P.clone().sub(T); const r1 = off.length(), a1 = Math.atan2(off.x, off.z), h1 = off.y;
+  fly = { T, r0: r1 * 2.2, r1, a0: a1 + 2.4, a1, h0: 0.35, h1, s: performance.now(), d: 5200 };
+}
 
+// ---------- Save photo: straight to the visitor's device (or into renders/ with the local server) ----------
 async function snap(name) {
   composer.render();
+  const file = name || ('forma_gt_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png');
   const url = renderer.domElement.toDataURL('image/png');
-  try {
-    const r = await fetch('/save?name=' + encodeURIComponent(name || ('forma_gt_' + Date.now() + '.png')), { method: 'POST', body: url });
-    if (!r.ok) throw 0;
-  } catch { const a = document.createElement('a'); a.href = url; a.download = name || 'forma_gt.png'; a.click(); }
+  if (location.port === '8765') {
+    try { const r = await fetch('/save?name=' + encodeURIComponent(file), { method: 'POST', body: url }); if (r.ok) { toast('Saved to renders/' + file); return; } } catch {}
+  }
+  const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+  toast('Photo saved');
 }
-document.getElementById('snap').onclick = () => snap();
-window.__scene = scene; window.__composer = composer; window.__pick = (sx, sy) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(sx*2-1, -(sy*2-1)), camera); return rc.intersectObjects(car.children, true).slice(0,4).map(h => [h.object.name, h.object.material.name, h.point.toArray().map(v=>+v.toFixed(2))]); };
-window.__api = { setCam, setNight, snap, M, setLights: (v) => { lightsOn = v; applyLights(); }, ui: (v) => { document.getElementById('ui').style.display = v ? '' : 'none'; document.getElementById('title').style.display = v ? '' : 'none'; } };
+$('snap').onclick = () => snap();
+
+window.__scene = scene; window.__composer = composer;
+window.__pick = (sx, sy) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(sx * 2 - 1, -(sy * 2 - 1)), camera); return rc.intersectObjects(car.children, true).slice(0, 4).map((h) => [h.object.name, h.object.material.name, h.point.toArray().map((v) => +v.toFixed(2))]); };
+window.__api = { setCam, setScene, setNight: (v) => setScene(v ? 'night' : 'studio'), snap, M, doors: (v) => { doorGoal.door_r = doorGoal.door_l = v ? 1 : 0; doorT.door_r = doorT.door_l = v ? 1 : 0; }, drive: (v) => { drive = v; }, setLights: (v) => { lightsOn = v; applyLights(); }, ui: (v) => { for (const id of ['ui', 'title', 'tr', 'hint']) $(id).style.display = v ? '' : 'none'; } };
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  smaa.setSize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
 });
 
 applyLights();
-renderer.setAnimationLoop(() => {
+const zAxis = new THREE.Vector3(0, 0, 1), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0);
+const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let prev = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (fly) {
+    const t = Math.min(1, (now - fly.s) / fly.d), e = 1 - Math.pow(1 - t, 3);
+    const r = fly.r0 + (fly.r1 - fly.r0) * e, a = fly.a0 + (fly.a1 - fly.a0) * e, h = fly.h0 + (fly.h1 - fly.h0) * e;
+    camera.position.set(fly.T.x + Math.sin(a) * Math.sqrt(Math.max(r * r - h * h, 0.01)), fly.T.y + h, fly.T.z + Math.cos(a) * Math.sqrt(Math.max(r * r - h * h, 0.01)));
+    controls.target.copy(fly.T); if (t >= 1) fly = null;
+  }
   if (camAnim) {
-    const t = Math.min(1, (performance.now() - camAnim.s) / 1100), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const t = Math.min(1, (now - camAnim.s) / 1100), e = ease(t);
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
     if (t >= 1) camAnim = null;
   }
+  for (const k in doors) {
+    doorT[k] += Math.sign(doorGoal[k] - doorT[k]) * Math.min(Math.abs(doorGoal[k] - doorT[k]), dt / 1.1);
+    const e = ease(doorT[k]), s = doors[k].userData.side;
+    qa.setFromAxisAngle(yAxis, s * 0.14 * e); qb.setFromAxisAngle(zAxis, -1.2 * e);
+    doors[k].quaternion.copy(qa).multiply(qb);
+  }
+  if (drive) for (const w of wheels) w.rotateOnWorldAxis(zAxis, -dt * 9);
   controls.update();
   composer.render();
-});
+}
+renderer.setAnimationLoop(frame);
+// test hook: advance the animation by hand (hidden/background tabs get no animation frames)
+window.__api.step = (frames = 60, ms = 1000 / 60) => { for (let i = 0; i < frames; i++) frame(prev + ms); };
 </script>
 </body>
 </html>

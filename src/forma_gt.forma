@@ -1,20 +1,28 @@
-# Forma GT — full Forma-Pipe build script (run in 3 parts: BODY, DETAILS, WHEELS)
+# Forma GT v4 — full Forma-Pipe build script
+# Run in 3 parts (BODY, DETAILS, WHEELS), then export the scene to forma_gt.glb.
 # Prerequisite: python src/gen_body.py src/body.obj   (writes body.obj, grille_back.obj, grille_mesh.obj)
+# Forma only loads absolute paths: replace C:/path/to/Forma/src/ with this folder's real path.
 # X forward, Y left, Z up, metres.
 
 # ===== PART 1: BODY =====
-_dir = "C:/Users/Irshad karimi/Desktop/Explore In The End/Forma/src/"
-_b = load("C:/Users/Irshad karimi/Desktop/Explore In The End/Forma/src/body.obj")
+_b = load("C:/path/to/Forma/src/body.obj")
 _arch = cyl(0.392,0.44,segs=96,axis=y)
 _hp = box(0.3,0.27,0.3) | rot(0,30,0)
 _hpl = _hp | rot(0,0,-12) | move(2.27,-0.6,0.63)
 _hpr = _hp | rot(0,0,12) | move(2.27,0.6,0.63)
 _tb = box(0.3,2.2,0.045) | move(-2.47,0,0.74)
 _si = box(0.5,0.3,0.15)
+_dz = box(1.508,0.45,0.42)
+_dc = box(1.52,0.452,0.432)
 body = _b | cut(_arch,at=(1.5,-0.88,0.34)) | cut(_arch,at=(1.5,0.88,0.34)) | cut(_arch,at=(-1.45,-0.88,0.34)) | cut(_arch,at=(-1.45,0.88,0.34))
 body = body | cut(_hpl) | cut(_hpr) | cut(_tb) | cut(_si,at=(-0.85,-1.06,0.5)) | cut(_si,at=(-0.85,1.06,0.5))
-body = body | cut(box(0.006,0.32,0.46),at=(1.047,-0.95,0.43)) | cut(box(0.006,0.32,0.46),at=(1.047,0.95,0.43)) | cut(box(0.006,0.32,0.42),at=(-0.473,-0.98,0.49)) | cut(box(0.006,0.32,0.42),at=(-0.473,0.98,0.49))
-body = body | smooth(35) | mat("paint",color=(0.5,0.015,0.025),metallic=0.6,roughness=0.25)
+body = body | cut(_dc,at=(0.287,-1.025,0.43)) | cut(_dc,at=(0.287,1.025,0.43)) | smooth(35) | mat("paint",color=(0.5,0.015,0.025),metallic=0.6,roughness=0.25)
+door_r = _b | intersect(_dz,at=(0.287,-1.025,0.43)) | smooth(35) | mat("paint",color=(0.5,0.015,0.025),metallic=0.6,roughness=0.25)
+door_l = _b | intersect(_dz,at=(0.287,1.025,0.43)) | smooth(35) | mat("paint",color=(0.5,0.015,0.025),metallic=0.6,roughness=0.25)
+# door apertures: hollow out the body behind each door so an open door reveals the opening and a carbon sill
+_pk = box(1.49,0.83,0.24)
+body = body | cut(_pk,at=(0.287,-0.8853,0.5207)) | cut(_pk,at=(0.287,0.8853,0.5207))
+sills = box(1.47,0.3,0.006) | move(0.287,-0.66,0.4037) | add(box(1.47,0.3,0.006) | move(0.287,0.66,0.4037)) | mat("carbon",color=(0.03,0.03,0.035),metallic=0.5,roughness=0.3)
 _bd = _b | move(0,0,-0.012)
 hl_lens = _b | intersect(_hpl) | cut(_bd) | add(_b | intersect(_hpr) | cut(_bd)) | smooth(35) | mat("lens",color=(0.95,0.97,1.0,0.12),alpha=0.12,roughness=0.02,transmission=0.95)
 tl_lens = _b | intersect(_tb) | smooth(35) | mat("taillight",color=(0.9,0.02,0.02),emissive=(1.0,0.04,0.02),roughness=0.2)
@@ -22,8 +30,8 @@ _ring = cyl(0.39,0.44,segs=96,axis=y) | cut(cyl(0.375,0.6,segs=96,axis=y)) | int
 _wd = cyl(0.388,0.004,segs=96,axis=y) | intersect(box(0.9,0.1,0.6),at=(0,0,0.13))
 liners = _b | intersect(_ring | move(1.5,-0.88,0.34)) | add(_b | intersect(_ring | move(1.5,0.88,0.34))) | add(_b | intersect(_ring | move(-1.45,-0.88,0.34))) | add(_b | intersect(_ring | move(-1.45,0.88,0.34)))
 liners = liners | add(_wd | move(1.5,-0.664,0.34)) | add(_wd | move(1.5,0.664,0.34)) | add(_wd | move(-1.45,-0.664,0.34)) | add(_wd | move(-1.45,0.664,0.34)) | mat("liner",color=(0.02,0.02,0.02),roughness=0.9)
-gback = load("C:/Users/Irshad karimi/Desktop/Explore In The End/Forma/src/grille_back.obj") | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
-gmesh = load("C:/Users/Irshad karimi/Desktop/Explore In The End/Forma/src/grille_mesh.obj") | flat() | mat("honeycomb",color=(0.03,0.03,0.035),metallic=0.6,roughness=0.35)
+gback = load("C:/path/to/Forma/src/grille_back.obj") | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
+gmesh = load("C:/path/to/Forma/src/grille_mesh.obj") | flat() | mat("honeycomb",color=(0.03,0.03,0.035),metallic=0.6,roughness=0.35)
 
 # ===== PART 2: DETAILS =====
 _hb = box(0.27,0.24,0.03) | rot(0,30,0)
@@ -31,35 +39,43 @@ hl_housing = _hb | rot(0,0,-12) | move(2.2,-0.6,0.52) | add(_hb | rot(0,0,12) | 
 _pj = cyl(0.03,0.05,segs=32,axis=x) | rot(0,30,0)
 hl_proj = _pj | move(2.24,-0.53,0.535) | add(_pj | move(2.19,-0.66,0.56)) | add(_pj | move(2.24,0.53,0.535)) | add(_pj | move(2.19,0.66,0.56)) | mat("projector",color=(1,1,1),emissive=(1.0,0.97,0.9),roughness=0.05)
 drl = tube([(2.335,-0.47,0.49),(2.3,-0.6,0.5),(2.25,-0.73,0.53)],r=0.008) | add(tube([(2.335,0.47,0.49),(2.3,0.6,0.5),(2.25,0.73,0.53)],r=0.008)) | mat("drl",color=(1,1,1),emissive=(1,1,1))
-sidevents = box(0.1,0.24,0.08) | bevel("all",0.02) | move(2.32,-0.62,0.25) | add(box(0.1,0.24,0.08) | bevel("all",0.02) | move(2.32,0.62,0.25)) | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
 splitter = box(0.24,1.5,0.02) | move(2.27,0,0.16) | add(box(2.1,0.06,0.045) | move(0.025,-0.875,0.17)) | add(box(2.1,0.06,0.045) | move(0.025,0.875,0.17)) | add(box(0.42,1.3,0.02) | rot(0,-11,0) | move(-2.32,0,0.205)) | add(box(0.4,0.012,0.11) | array(6,(0,0.24,0)) | rot(0,-11,0) | move(-2.32,-0.6,0.25)) | mat("carbon",color=(0.03,0.03,0.035),metallic=0.5,roughness=0.3)
 intakes = box(0.46,0.06,0.13) | move(-0.85,-0.94,0.5) | add(box(0.46,0.06,0.13) | move(-0.85,0.94,0.5)) | add(box(0.02,0.08,0.13) | array(5,(0.09,0,0)) | move(-1.03,-0.96,0.5)) | add(box(0.02,0.08,0.13) | array(5,(0.09,0,0)) | move(-1.03,0.96,0.5)) | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
 exhaust = pipe(0.042,0.034,0.2,segs=32,axis=x) | move(-2.48,-0.12,0.3) | add(pipe(0.042,0.034,0.2,segs=32,axis=x) | move(-2.48,0.12,0.3)) | add(pipe(0.042,0.034,0.2,segs=32,axis=x) | move(-2.48,-0.24,0.3)) | add(pipe(0.042,0.034,0.2,segs=32,axis=x) | move(-2.48,0.24,0.3)) | mat("titanium",color=(0.55,0.5,0.62),metallic=1,roughness=0.2)
 _af = extrude2d([(0,0),(-0.06,0.022),(-0.2,0.032),(-0.36,0.02),(-0.44,0.004),(-0.44,-0.004),(-0.25,-0.009),(-0.06,-0.012)],-0.8,0.8) | rot(90,0,0) | rot(0,-6,0) | move(-1.98,0,1.1)
 wing = _af | add(box(0.5,0.012,0.16) | move(-2.2,-0.8,1.08)) | add(box(0.5,0.012,0.16) | move(-2.2,0.8,1.08)) | add(box(0.07,0.015,0.24) | rot(0,-18,0) | move(-2.17,-0.36,1.0)) | add(box(0.07,0.015,0.24) | rot(0,-18,0) | move(-2.17,0.36,1.0)) | mat("carbon",color=(0.03,0.03,0.035),metallic=0.5,roughness=0.3)
-_mh = sphere(0.09) | scale(1.7,0.62,0.62) | cut(box(0.3,0.3,0.3),at=(-0.2,0,0))
-_arm = box(0.07,0.17,0.016) | bevel("all",0.006)
-mirrors = _mh | move(0.82,-1.03,0.9) | add(_mh | move(0.82,1.03,0.9)) | add(_arm | rot(-38,0,0) | move(0.86,-0.92,0.83)) | add(_arm | rot(38,0,0) | move(0.86,0.92,0.83)) | mat("paint",color=(0.5,0.015,0.025),metallic=0.6,roughness=0.25)
-mirror_glass = cyl(0.05,0.004,segs=48,axis=x) | scale(1,1.0,1.0) | move(0.768,-1.03,0.9) | add(cyl(0.05,0.004,segs=48,axis=x) | move(0.768,1.03,0.9)) | mat("mirror",color=(0.95,0.95,0.95),metallic=1,roughness=0.0)
-mirror_bezel = pipe(0.056,0.049,0.008,segs=48,axis=x) | move(0.768,-1.03,0.9) | add(pipe(0.056,0.049,0.008,segs=48,axis=x) | move(0.768,1.03,0.9)) | mat("carbon",color=(0.03,0.03,0.035),metallic=0.5,roughness=0.3)
-_seat = box(0.13,0.46,0.56) | bevel("all",0.04) | rot(0,-16,0)
-_cush = box(0.5,0.46,0.1) | bevel("all",0.03)
-seats = _seat | move(-0.8,-0.36,0.84) | add(_seat | move(-0.8,0.36,0.84)) | add(_cush | move(-0.5,-0.36,0.62)) | add(_cush | move(-0.5,0.36,0.62)) | mat("alcantara",color=(0.06,0.06,0.065),roughness=0.95)
-seat_trim = box(0.01,0.12,0.44) | rot(0,-16,0) | move(-0.73,-0.36,0.84) | add(box(0.01,0.12,0.44) | rot(0,-16,0) | move(-0.73,0.36,0.84)) | mat("redstitch",color=(0.7,0.02,0.03),roughness=0.6)
-dash = box(0.32,1.36,0.12) | bevel("all",0.04) | move(0.8,0,0.66) | add(box(0.9,0.22,0.12) | bevel("all",0.03) | move(0.15,0,0.58)) | mat("carbon",color=(0.03,0.03,0.035),metallic=0.5,roughness=0.3)
+# aero mirrors: lofted teardrop housing (flat back carries the glass) on a swept stalk
+def ell(a,b,n=40)=[(a*cos(2*pi*i/n), b*sin(2*pi*i/n)) for i in range(n)]
+_mh = loft([(0,ell(0.042,0.066)),(0.03,ell(0.046,0.07)),(0.08,ell(0.042,0.062)),(0.13,ell(0.03,0.044)),(0.165,ell(0.016,0.024)),(0.18,ell(0.004,0.006))]) | rot(0,90,0)
+mirrors = _mh | move(0.76,-1.05,0.9) | add(_mh | move(0.76,1.05,0.9)) | add(tube([(0.9,-0.9,0.74),(0.88,-0.97,0.83),(0.84,-1.02,0.88)],r=0.011)) | add(tube([(0.9,0.9,0.74),(0.88,0.97,0.83),(0.84,1.02,0.88)],r=0.011)) | smooth(40) | mat("paint",color=(0.5,0.015,0.025),metallic=0.6,roughness=0.25)
+mirror_glass = cyl(0.058,0.004,segs=48,axis=x) | scale(1,1.0,0.66) | move(0.758,-1.05,0.9) | add(cyl(0.058,0.004,segs=48,axis=x) | scale(1,1.0,0.66) | move(0.758,1.05,0.9)) | mat("mirror",color=(0.95,0.95,0.95),metallic=1,roughness=0.0)
+# bucket seats with bolsters
+_sb = box(0.1,0.5,0.62) | bevel("all",0.035) | add(box(0.16,0.08,0.52) | bevel("all",0.03) | move(0.04,0.22,-0.03)) | add(box(0.16,0.08,0.52) | bevel("all",0.03) | move(0.04,-0.22,-0.03)) | rot(0,-16,0)
+_sc = box(0.5,0.48,0.09) | bevel("all",0.03) | add(box(0.48,0.08,0.08) | bevel("all",0.03) | move(0,0.21,0.05)) | add(box(0.48,0.08,0.08) | bevel("all",0.03) | move(0,-0.21,0.05))
+seats = _sb | move(-0.8,-0.36,0.86) | add(_sb | move(-0.8,0.36,0.86)) | add(_sc | move(-0.5,-0.36,0.62)) | add(_sc | move(-0.5,0.36,0.62)) | mat("alcantara",color=(0.06,0.06,0.065),roughness=0.95)
+seat_trim = box(0.012,0.1,0.44) | rot(0,-16,0) | move(-0.742,-0.36,0.86) | add(box(0.012,0.1,0.44) | rot(0,-16,0) | move(-0.742,0.36,0.86)) | mat("redstitch",color=(0.7,0.02,0.03),roughness=0.6)
+# dashboard, gauge binnacle, centre screen, console with gear selector and buttons
+dash = box(0.32,1.36,0.12) | bevel("all",0.04) | move(0.8,0,0.66) | add(box(0.9,0.22,0.12) | bevel("all",0.03) | move(0.15,0,0.58)) | add(box(0.14,0.34,0.09) | bevel("all",0.025) | move(0.69,-0.36,0.75)) | mat("carbon",color=(0.03,0.03,0.035),metallic=0.5,roughness=0.3)
+gauges = cyl(0.046,0.006,segs=48,axis=x) | move(0.618,-0.43,0.755) | add(cyl(0.046,0.006,segs=48,axis=x) | move(0.618,-0.29,0.755)) | mat("gauge",color=(0.05,0.07,0.1),emissive=(0.3,0.6,1.0))
+screen = box(0.006,0.22,0.1) | rot(0,-12,0) | move(0.636,0,0.655) | mat("screen",color=(0.02,0.03,0.05),emissive=(0.3,0.5,0.9))
+console = cyl(0.016,0.07,segs=24) | move(0.06,0,0.665) | add(sphere(0.026) | move(0.06,0,0.705)) | add(box(0.022,0.03,0.008) | array(4,(0,0.045,0)) | move(0.32,-0.0675,0.644)) | add(cyl(0.018,0.01,segs=24) | move(0.45,0,0.645)) | mat("satin",color=(0.15,0.15,0.16),metallic=1,roughness=0.35)
 steering = torus(0.165,0.017) | rot(0,70,0) | move(0.5,-0.36,0.8) | add(cyl(0.022,0.32,axis=x) | rot(0,-20,0) | move(0.65,-0.36,0.75)) | add(box(0.02,0.3,0.03) | rot(0,70,0) | move(0.5,-0.36,0.8)) | mat("leather",color=(0.02,0.02,0.02),roughness=0.7)
 wipers = box(0.012,0.55,0.01) | rot(0,0,-8) | move(1.04,-0.28,0.735) | add(box(0.012,0.55,0.01) | rot(0,0,-8) | move(1.04,0.26,0.735)) | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
 plate = box(0.01,0.5,0.11) | move(-2.51,0,0.47) | mat("plate",color=(0.95,0.95,0.92),roughness=0.4)
 badge = text3d("FORMA",height=0.04,depth=0.006) | rot(90,0,-90) | align(x,max,-2.45) | align(y,center,0) | align(z,center,0.65) | mat("chrome",color=(0.95,0.95,0.97),metallic=1,roughness=0.05)
-handles = box(0.13,0.02,0.022) | bevel("all",0.008) | move(0.55,-0.925,0.68) | add(box(0.13,0.02,0.022) | bevel("all",0.008) | move(0.55,0.925,0.68)) | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
+handle_r = box(0.13,0.02,0.022) | bevel("all",0.008) | move(0.78,-0.93,0.56) | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
+handle_l = box(0.13,0.02,0.022) | bevel("all",0.008) | move(0.78,0.93,0.56) | mat("grille",color=(0.01,0.01,0.012),roughness=0.6)
 def sq(c)= c/sqrt(abs(c)+0.000001)
 def sec(w,zb,zt,tb,tt,n=32)=[(w*sq(cos(2*pi*i/n))*(1-tt*(sin(2*pi*i/n)+abs(sin(2*pi*i/n)))/2-tb*(abs(sin(2*pi*i/n))-sin(2*pi*i/n))/2), (zb+zt)/2+(zt-zb)/2*sq(sin(2*pi*i/n))) for i in range(n)]
-cabin = loft([(1.12,sec(0.78,0.66,0.74,0,0.38)),(0.85,sec(0.8,0.66,0.88,0,0.38)),(0.55,sec(0.8,0.66,1.01,0,0.38)),(0.25,sec(0.795,0.66,1.11,0,0.38)),(-0.15,sec(0.79,0.66,1.18,0,0.38)),(-0.55,sec(0.79,0.66,1.2,0,0.38)),(-0.95,sec(0.79,0.66,1.16,0,0.38)),(-1.35,sec(0.79,0.66,1.07,0,0.38)),(-1.75,sec(0.77,0.66,0.97,0,0.38)),(-2.05,sec(0.72,0.66,0.91,0,0.38)),(-2.2,sec(0.66,0.66,0.88,0,0.38))]) | rot(90,0,90) | subsurf(levels=2)
-roof = cabin | intersect(box(1.3,2,0.3),at=(-0.45,0,1.22)) | scale(1,1.01,1.003) | mat("gloss_black",color=(0.02,0.02,0.025),metallic=0.3,roughness=0.12)
-cabin = cabin | smooth(50) | mat("glass",color=(0.05,0.07,0.1,0.5),alpha=0.5,roughness=0.03,transmission=0.6)
+_cab = loft([(1.12,sec(0.78,0.66,0.74,0,0.38)),(0.85,sec(0.8,0.66,0.88,0,0.38)),(0.55,sec(0.8,0.66,1.01,0,0.38)),(0.25,sec(0.795,0.66,1.11,0,0.38)),(-0.15,sec(0.79,0.66,1.18,0,0.38)),(-0.55,sec(0.79,0.66,1.2,0,0.38)),(-0.95,sec(0.79,0.66,1.16,0,0.38)),(-1.35,sec(0.79,0.66,1.07,0,0.38)),(-1.75,sec(0.77,0.66,0.97,0,0.38)),(-2.05,sec(0.72,0.66,0.91,0,0.38)),(-2.2,sec(0.66,0.66,0.88,0,0.38))]) | rot(90,0,90) | subsurf(levels=2)
+roof = _cab | intersect(box(1.3,2,0.3),at=(-0.45,0,1.22)) | scale(1,1.01,1.003) | mat("gloss_black",color=(0.02,0.02,0.025),metallic=0.3,roughness=0.12)
+_wz = box(1.508,0.45,0.43)
+win_r = _cab | intersect(_wz,at=(0.2873,-0.787,0.8013)) | smooth(50) | mat("glass",color=(0.05,0.07,0.1,0.5),alpha=0.5,roughness=0.03,transmission=0.6)
+win_l = _cab | intersect(_wz,at=(0.2873,0.787,0.8013)) | smooth(50) | mat("glass",color=(0.05,0.07,0.1,0.5),alpha=0.5,roughness=0.03,transmission=0.6)
+cabin = _cab | cut(box(1.523,0.47,0.447),at=(0.2873,-0.787,0.8013)) | cut(box(1.523,0.47,0.447),at=(0.2873,0.787,0.8013)) | smooth(50) | mat("glass",color=(0.05,0.07,0.1,0.5),alpha=0.5,roughness=0.03,transmission=0.6)
 
 # ===== PART 3: WHEELS =====
-_tp = revolve([(0.236,-0.125),(0.29,-0.136),(0.326,-0.129),(0.343,-0.106),(0.348,-0.06),(0.348,0.06),(0.343,0.106),(0.326,0.129),(0.29,0.136),(0.236,0.125)],segs=96) | cut(cyl(0.238,0.5,segs=96))  # revolve caps the hole; reopen it
+_tp = revolve([(0.236,-0.125),(0.29,-0.136),(0.326,-0.129),(0.343,-0.106),(0.348,-0.06),(0.348,0.06),(0.343,0.106),(0.326,0.129),(0.29,0.136),(0.236,0.125)],segs=96) | cut(cyl(0.238,0.5,segs=96))  # revolve caps the centre; reopen it
 _g = pipe(0.36,0.338,0.012,segs=96)
 _tire = _tp | cut(_g | move(0,0,-0.065)) | cut(_g | move(0,0,-0.022)) | cut(_g | move(0,0,0.022)) | cut(_g | move(0,0,0.065)) | smooth(40) | mat("tire",color=(0.035,0.035,0.038),roughness=0.92)
 _barrel = pipe(0.237,0.212,0.25,segs=96)
@@ -71,9 +87,7 @@ _cap = cyl(0.03,0.01,segs=32) | move(0,0,0.128)
 _rim = _barrel | add(_lip) | add(_hub) | add(_spk) | add(_nuts) | add(_cap) | smooth(30) | mat("rim",color=(0.75,0.76,0.78),metallic=1,roughness=0.25)
 _disc = cyl(0.185,0.028,segs=96) | cut(cyl(0.07,0.1,segs=48)) | cut(cyl(0.007,0.1,segs=8) | move(0.13,0,0) | radial(24,r=0)) | move(0,0,-0.02) | mat("disc",color=(0.55,0.55,0.57),metallic=1,roughness=0.45)
 _cal = box(0.11,0.13,0.07) | bevel("all",0.015) | move(0,0.135,0.02) | rot(0,0,40) | mat("caliper",color=(0.95,0.75,0.05),roughness=0.35)
-_P = [(1.5,-0.83,0.348),(-1.45,-0.83,0.348),(1.5,0.83,0.348),(-1.45,0.83,0.348)]
-_R = [(90,0,0),(90,0,0),(90,0,180),(90,0,180)]
-tire = inst(_tire,at=_P,rot=_R,group="wheels")
-rim = inst(_rim,at=_P,rot=_R,group="wheels")
-disc = inst(_disc,at=_P,rot=_R,group="wheels")
-cal = inst(_cal,at=_P,rot=_R,group="wheels")
+tire = inst(_tire,at=[(1.5,-0.83,0.348),(-1.45,-0.83,0.348),(1.5,0.83,0.348),(-1.45,0.83,0.348)],rot=[(90,0,0),(90,0,0),(90,0,180),(90,0,180)],group="wheels")
+rim = inst(_rim,at=[(1.5,-0.83,0.348),(-1.45,-0.83,0.348),(1.5,0.83,0.348),(-1.45,0.83,0.348)],rot=[(90,0,0),(90,0,0),(90,0,180),(90,0,180)],group="wheels")
+disc = inst(_disc,at=[(1.5,-0.83,0.348),(-1.45,-0.83,0.348),(1.5,0.83,0.348),(-1.45,0.83,0.348)],rot=[(90,0,0),(90,0,0),(90,0,180),(90,0,180)],group="wheels")
+cal = inst(_cal,at=[(1.5,-0.83,0.348),(-1.45,-0.83,0.348),(1.5,0.83,0.348),(-1.45,0.83,0.348)],rot=[(90,0,0),(90,0,0),(90,0,180),(90,0,180)],group="wheels")
